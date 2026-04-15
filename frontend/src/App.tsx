@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Scene } from '@/components/canvas/Scene'
 import { ControlPanel } from '@/components/ui/ControlPanel'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
@@ -9,29 +9,40 @@ import { useStore } from '@/store/useStore'
  * 应用主组件
  */
 function App() {
-  const { setLoadingProgress, addToast } = useStore()
+  const { setLoadingProgress, sceneReady, welcomeShown, setWelcomeShown, addToast, isLoading } = useStore()
+  const welcomeToastFired = useRef(false)
   
-  // 模拟加载进度
+  // 真实加载进度，等待场景就绪后走满
   useEffect(() => {
     let progress = 0
     const interval = setInterval(() => {
-      progress += Math.random() * 15
-      if (progress >= 100) {
+      progress += Math.random() * 5
+      if (progress >= 95 && !sceneReady) {
+        progress = 95
+      } else if (sceneReady && progress < 100) {
         progress = 100
         clearInterval(interval)
-        setTimeout(() => {
-          addToast({
-            type: 'success',
-            message: '场景加载完成，欢迎来到虚拟工厂！',
-            duration: 3000,
-          })
-        }, 600)
       }
       setLoadingProgress(progress)
-    }, 100)
+    }, 80)
     
     return () => clearInterval(interval)
-  }, [setLoadingProgress, addToast])
+  }, [setLoadingProgress, sceneReady])
+  
+  // 场景就绪且加载页完全消失后显示欢迎提示，绝对只显示一次
+  useEffect(() => {
+    if (sceneReady && !isLoading && !welcomeShown && !welcomeToastFired.current) {
+      welcomeToastFired.current = true
+      setTimeout(() => {
+        addToast({
+          type: 'success',
+          message: '场景加载完成，欢迎来到虚拟工厂！',
+          duration: 3000,
+        })
+        setWelcomeShown(true)
+      }, 500)
+    }
+  }, [sceneReady, isLoading, welcomeShown, addToast, setWelcomeShown])
   
   return (
     <div className="w-full h-full relative">
