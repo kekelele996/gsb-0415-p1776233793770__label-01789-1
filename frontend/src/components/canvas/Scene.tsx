@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Stats, Preload } from '@react-three/drei'
 import { useStore } from '@/store/useStore'
@@ -10,10 +10,24 @@ import { Factory } from './Factory'
 import { CameraController } from './CameraController'
 
 /**
+ * 场景加载完成通知组件
+ */
+function SceneLoadedNotifier() {
+  const { setSceneReady } = useStore()
+  
+  useEffect(() => {
+    // 所有Suspense内容加载完成后调用
+    setSceneReady(true)
+  }, [setSceneReady])
+  
+  return null
+}
+
+/**
  * 3D场景主组件
  */
 export function Scene() {
-  const { showStats, setIsLoading } = useStore()
+  const { showStats, setIsLoading, loadingProgress } = useStore()
   
   return (
     <Canvas
@@ -29,9 +43,18 @@ export function Scene() {
         alpha: false,
         powerPreference: 'high-performance',
       }}
-      onCreated={() => {
-        // 场景创建完成后设置加载状态
-        setTimeout(() => setIsLoading(false), 500)
+      onCreated={(state) => {
+        // 等待进度条走满且场景完成首帧渲染后再隐藏加载页
+        const checkProgress = setInterval(() => {
+          const { loadingProgress, sceneReady } = useStore.getState()
+          if (loadingProgress >= 100 && sceneReady) {
+            clearInterval(checkProgress)
+            // 强制渲染一帧确保画面完整
+            state.gl.render(state.scene, state.camera)
+            // 再延迟300ms确保用户看到完整的进度条动画
+            setTimeout(() => setIsLoading(false), 300)
+          }
+        }, 50)
       }}
     >
       {/* 性能统计 */}
@@ -60,6 +83,9 @@ export function Scene() {
         
         {/* 预加载 */}
         <Preload all />
+        
+        {/* 场景加载完成通知 */}
+        <SceneLoadedNotifier />
       </Suspense>
       
       {/* 雾效 */}
