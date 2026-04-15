@@ -39,8 +39,12 @@ interface StoreState {
   // 加载状态
   isLoading: boolean
   loadingProgress: number
+  sceneReady: boolean
+  welcomeShown: boolean
   setIsLoading: (loading: boolean) => void
   setLoadingProgress: (progress: number) => void
+  setSceneReady: (ready: boolean) => void
+  setWelcomeShown: (shown: boolean) => void
   
   // Toast消息
   toasts: ToastMessage[]
@@ -86,8 +90,12 @@ export const useStore = create<StoreState>((set) => ({
   // 加载状态
   isLoading: true,
   loadingProgress: 0,
+  sceneReady: false,
+  welcomeShown: false,
   setIsLoading: (isLoading) => set({ isLoading }),
   setLoadingProgress: (loadingProgress) => set({ loadingProgress }),
+  setSceneReady: (sceneReady) => set({ sceneReady }),
+  setWelcomeShown: (welcomeShown) => set({ welcomeShown }),
   
   // Toast消息
   toasts: [],

@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useRef, useEffect } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Stats, Preload } from '@react-three/drei'
 import { useStore } from '@/store/useStore'
 import { Ground } from './Ground'
@@ -10,10 +10,41 @@ import { Factory } from './Factory'
 import { CameraController } from './CameraController'
 
 /**
+ * 场景就绪检测器
+ * 放在Suspense内部，当所有资源加载完成后才会渲染
+ * 通过gl的渲染信息来确认场景真正渲染完成
+ */
+function SceneReadyMarker() {
+  const { setSceneReady } = useStore()
+  const { gl, scene, camera } = useThree()
+  const hasRendered = useRef(false)
+  const frameCount = useRef(0)
+  
+  useFrame(() => {
+    if (hasRendered.current) return
+    
+    frameCount.current += 1
+    
+    // 等待3帧确保场景完全渲染
+    if (frameCount.current >= 3) {
+      hasRendered.current = true
+      setSceneReady(true)
+    }
+  })
+  
+  // 组件挂载时强制渲染一次确保初始化
+  useEffect(() => {
+    gl.render(scene, camera)
+  }, [gl, scene, camera])
+  
+  return null
+}
+
+/**
  * 3D场景主组件
  */
 export function Scene() {
-  const { showStats, setIsLoading } = useStore()
+  const { showStats } = useStore()
   
   return (
     <Canvas
@@ -28,10 +59,6 @@ export function Scene() {
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
-      }}
-      onCreated={() => {
-        // 场景创建完成后设置加载状态
-        setTimeout(() => setIsLoading(false), 500)
       }}
     >
       {/* 性能统计 */}
@@ -60,6 +87,9 @@ export function Scene() {
         
         {/* 预加载 */}
         <Preload all />
+        
+        {/* 场景就绪标记 - 必须放在最后 */}
+        <SceneReadyMarker />
       </Suspense>
       
       {/* 雾效 */}
