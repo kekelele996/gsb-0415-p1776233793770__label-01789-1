@@ -1,5 +1,5 @@
-import { Suspense } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useEffect } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Stats, Preload } from '@react-three/drei'
 import { useStore } from '@/store/useStore'
 import { Ground } from './Ground'
@@ -10,10 +10,31 @@ import { Factory } from './Factory'
 import { CameraController } from './CameraController'
 
 /**
+ * 场景就绪检测器
+ */
+function SceneReadyDetector() {
+  const { setSceneReady } = useStore()
+  const { scene } = useThree()
+  
+  useEffect(() => {
+    // 等待一帧渲染完成后标记场景就绪
+    const timer = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setSceneReady(true)
+      })
+    })
+    
+    return () => cancelAnimationFrame(timer)
+  }, [scene, setSceneReady])
+  
+  return null
+}
+
+/**
  * 3D场景主组件
  */
 export function Scene() {
-  const { showStats, setIsLoading } = useStore()
+  const { showStats } = useStore()
   
   return (
     <Canvas
@@ -28,10 +49,6 @@ export function Scene() {
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',
-      }}
-      onCreated={() => {
-        // 场景创建完成后设置加载状态
-        setTimeout(() => setIsLoading(false), 500)
       }}
     >
       {/* 性能统计 */}
@@ -60,6 +77,9 @@ export function Scene() {
         
         {/* 预加载 */}
         <Preload all />
+        
+        {/* 场景就绪检测 */}
+        <SceneReadyDetector />
       </Suspense>
       
       {/* 雾效 */}

@@ -9,7 +9,15 @@ import { useStore } from '@/store/useStore'
  * 应用主组件
  */
 function App() {
-  const { setLoadingProgress, addToast } = useStore()
+  const { 
+    setLoadingProgress, 
+    setIsLoading, 
+    sceneReady, 
+    loadingProgress, 
+    welcomeShown, 
+    setWelcomeShown, 
+    addToast 
+  } = useStore()
   
   // 模拟加载进度
   useEffect(() => {
@@ -19,19 +27,25 @@ function App() {
       if (progress >= 100) {
         progress = 100
         clearInterval(interval)
-        setTimeout(() => {
-          addToast({
-            type: 'success',
-            message: '场景加载完成，欢迎来到虚拟工厂！',
-            duration: 3000,
-          })
-        }, 600)
       }
       setLoadingProgress(progress)
     }, 100)
     
     return () => clearInterval(interval)
-  }, [setLoadingProgress, addToast])
+  }, [setLoadingProgress])
+  
+  // 等待进度条和场景都就绪后再隐藏加载页并显示欢迎
+  useEffect(() => {
+    if (loadingProgress >= 100 && sceneReady && !welcomeShown) {
+      setIsLoading(false)
+      setWelcomeShown(true)
+      addToast({
+        type: 'success',
+        message: '场景加载完成，欢迎来到虚拟工厂！',
+        duration: 3000,
+      })
+    }
+  }, [loadingProgress, sceneReady, welcomeShown, setIsLoading, setWelcomeShown, addToast])
   
   return (
     <div className="w-full h-full relative">
